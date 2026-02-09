@@ -43,7 +43,7 @@ class NutritionDashboard extends ConsumerWidget {
               totalCarbs += product.carbs * ratio;
               totalFat += product.fats * ratio;
             } else if (recipe != null) {
-              final batchWeight = recipe.finalCookedWeight ?? recipe.totalRawWeight;
+              final batchWeight = recipe.totalRawWeight;
               // Avoid division by zero
               if (batchWeight > 0) {
                 final ratio = log.amount / batchWeight;
@@ -55,41 +55,23 @@ class NutritionDashboard extends ConsumerWidget {
             }
           }
 
+          final grouped = <int, List<dynamic>>{};
+          for (var item in logs) {
+             final type = item['log'].mealType;
+             grouped.putIfAbsent(type, () => []).add(item);
+          }
+
           return Column(
             children: [
               _buildSummary(totalCals, totalProtein, totalCarbs, totalFat),
               Expanded(
-                child: ListView.builder(
-                  itemCount: logs.length,
-                  itemBuilder: (context, index) {
-                    final item = logs[index];
-                    final log = item['log'];
-                    final product = item['product'];
-                    final recipe = item['recipe'];
-                    
-                    String name = 'Unknown';
-                    String calories = '0';
-                    
-                    if (product != null) {
-                      name = product.name;
-                      calories = (product.calories * log.amount / 100).toStringAsFixed(0);
-                    } else if (recipe != null) {
-                      name = recipe.name;
-                      final batchWeight = recipe.finalCookedWeight ?? recipe.totalRawWeight;
-                      if (batchWeight > 0) {
-                         final ratio = log.amount / batchWeight;
-                         calories = ((recipe.totalCalories ?? 0) * ratio).toStringAsFixed(0);
-                      }
-                    } else {
-                       return const SizedBox.shrink(); 
-                    }
-
-                    return ListTile(
-                      title: Text(name),
-                      subtitle: Text('${log.amount.toStringAsFixed(0)}g - ${log.mealType == 0 ? "Breakfast" : "Meal"}'),
-                      trailing: Text('$calories kcal'),
-                    );
-                  },
+                child: ListView(
+                  children: [
+                    _buildMealSection(context, 'Breakfast', grouped[0] ?? []),
+                    _buildMealSection(context, 'Lunch', grouped[1] ?? []),
+                    _buildMealSection(context, 'Dinner', grouped[2] ?? []),
+                    _buildMealSection(context, 'Snacks', grouped[3] ?? []),
+                  ],
                 ),
               ),
             ],
@@ -106,6 +88,72 @@ class NutritionDashboard extends ConsumerWidget {
         },
         child: const Icon(Icons.add),
       ),
+    );
+  }
+
+  Widget _buildMealSection(BuildContext context, String title, List<dynamic> items) {
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    double sectionCals = 0;
+    // Calculate section total
+    for (final item in items) {
+       final log = item['log'];
+       final product = item['product'];
+       final recipe = item['recipe'];
+       if (product != null) {
+          sectionCals += product.calories * log.amount / 100.0;
+       } else if (recipe != null) {
+          final batchWeight = recipe.totalRawWeight;
+          if (batchWeight > 0) {
+             sectionCals += (recipe.totalCalories ?? 0) * (log.amount / batchWeight);
+          }
+       }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+               Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+               Text('${sectionCals.toStringAsFixed(0)} kcal', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+            ],
+          ),
+        ),
+        ...items.map((item) {
+            final log = item['log'];
+            final product = item['product'];
+            final recipe = item['recipe'];
+            
+            String name = 'Unknown';
+            String calories = '0';
+            
+            if (product != null) {
+              name = product.name;
+              calories = (product.calories * log.amount / 100).toStringAsFixed(0);
+            } else if (recipe != null) {
+              name = recipe.name;
+              final batchWeight = recipe.totalRawWeight;
+              if (batchWeight > 0) {
+                 final ratio = log.amount / batchWeight;
+                 calories = ((recipe.totalCalories ?? 0) * ratio).toStringAsFixed(0);
+              }
+            } else {
+               return const SizedBox.shrink(); 
+            }
+
+            return ListTile(
+              title: Text(name),
+              subtitle: Text('${log.amount.toStringAsFixed(0)}g'),
+              trailing: Text('$calories kcal'),
+              dense: true,
+            );
+        }),
+        const Divider(),
+      ],
     );
   }
 

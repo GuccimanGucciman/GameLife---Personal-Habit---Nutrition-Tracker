@@ -12,7 +12,8 @@ abstract class NutritionRepository {
   
   // Recipes
   Future<List<NutritionRecipe>> getRecipes();
-  Future<void> saveRecipe(String name, Map<NutritionProduct, double> ingredients, double? cookedWeight);
+  Future<Map<NutritionProduct, double>> getRecipeIngredients(int recipeId);
+  Future<void> saveRecipe(String name, Map<NutritionProduct, double> ingredients);
   Future<void> deleteRecipe(int id);
   
   // Logs

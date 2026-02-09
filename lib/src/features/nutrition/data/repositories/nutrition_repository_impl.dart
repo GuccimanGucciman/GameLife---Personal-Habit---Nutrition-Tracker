@@ -38,7 +38,6 @@ class NutritionRepositoryImpl implements NutritionRepository {
         id: r.id,
         name: r.name,
         totalRawWeight: r.totalRawWeight,
-        finalCookedWeight: r.finalCookedWeight,
         totalCalories: cals,
         totalProtein: p,
         totalCarbs: c,
@@ -213,7 +212,6 @@ class NutritionRepositoryImpl implements NutritionRepository {
         id: row.id,
         name: row.name,
         totalRawWeight: row.totalRawWeight,
-        finalCookedWeight: row.finalCookedWeight,
         totalCalories: cals,
         totalProtein: p,
         totalCarbs: c,
@@ -236,7 +234,18 @@ class NutritionRepositoryImpl implements NutritionRepository {
   }
 
   @override
-  Future<void> saveRecipe(String name, Map<domain.NutritionProduct, double> ingredients, double? cookedWeight) async {
+  Future<Map<domain.NutritionProduct, double>> getRecipeIngredients(int recipeId) async {
+    final ingredients = await (_db.select(_db.nutritionRecipeIngredients)..where((t) => t.recipeId.equals(recipeId))).get();
+    final Map<domain.NutritionProduct, double> result = {};
+    for (final ing in ingredients) {
+      final prod = await (_db.select(_db.nutritionProducts)..where((t) => t.barcode.equals(ing.productBarcode))).getSingle();
+      result[_mapToDomain(prod)] = ing.amount;
+    }
+    return result;
+  }
+
+  @override
+  Future<void> saveRecipe(String name, Map<domain.NutritionProduct, double> ingredients) async {
     await _db.transaction(() async {
       double totalRaw = 0;
       ingredients.forEach((_, amt) => totalRaw += amt);
@@ -245,7 +254,6 @@ class NutritionRepositoryImpl implements NutritionRepository {
         NutritionRecipesCompanion(
           name: Value(name),
           totalRawWeight: Value(totalRaw),
-          finalCookedWeight: Value(cookedWeight),
           createdAt: Value(DateTime.now()),
         )
       );

@@ -201,7 +201,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     );
   }
 
-  void _onRecipeSelected(NutritionRecipe recipe) {
+  void _onRecipeSelected(NutritionRecipe recipe) async {
     if (widget.isSelectionMode) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Cannot add a dish as an ingredient.')),
@@ -209,46 +209,35 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
       return;
     }
 
-    final defaultWeight = recipe.finalCookedWeight ?? recipe.totalRawWeight;
-    final controller = TextEditingController(text: defaultWeight.toStringAsFixed(0));
+    setState(() => _isLoading = true);
+    final repo = ref.read(nutritionRepositoryProvider);
+    final ingredients = await repo.getRecipeIngredients(recipe.id);
+    setState(() => _isLoading = false);
 
+    if (!mounted) return;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => _RecipeLogDialog(
+        recipe: recipe,
+        initialIngredients: ingredients,
+        onLog: (finalIngredients) async {
+          // Log each ingredient individually
+          for (final entry in finalIngredients.entries) {
+             await repo.logProduct(DateTime.now(), entry.key, entry.value, 0); // TODO: MealType
+          }
+          if (mounted) {
+             Navigator.of(context).pop(); // Close screen mainly
+          }
+        },
+      ),
+    );
+  }
+
+  void _openManualMacroDialog() {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Log ${recipe.name}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Default amount: ${defaultWeight.toStringAsFixed(0)}g'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Amount (g)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              final parsed = double.tryParse(controller.text.trim());
-              final amount = (parsed == null || parsed <= 0)
-                  ? defaultWeight
-                  : parsed;
-              ref.read(nutritionRepositoryProvider).logRecipe(
-                    DateTime.now(),
-                    recipe,
-                    amount,
-                    0,
-                  );
-              Navigator.pop(ctx);
-              Navigator.pop(context);
-            },
-            child: const Text('Submit'),
-          ),
-        ],
-      ),
+      builder: (ctx) => const _ManualMacroDialog(),
     );
   }
 
@@ -337,7 +326,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   }
 
   Widget _buildRecipeTile(NutritionRecipe recipe) {
-    final weight = recipe.finalCookedWeight ?? recipe.totalRawWeight;
+    final weight = recipe.totalRawWeight;
     final isPinned = _pinnedRecipes.contains(recipe.id);
     return InkWell(
       onTap: () => _onRecipeSelected(recipe),
@@ -422,6 +411,20 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             padding: EdgeInsets.only(top: 8.0),
             child: LinearProgressIndicator(),
           ),
+          
+          if (!widget.isSelectionMode)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: ElevatedButton.icon(
+                onPressed: _openManualMacroDialog,
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Log Macros Manually'),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
+              ),
+            ),
+
           const SizedBox(height: 12),
           _buildPinnedSection(pinnedRecipes, pinnedProducts),
           if (showRecipes)
@@ -509,6 +512,227 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RecipeLogDialog extends StatefulWidget {
+  final NutritionRecipe recipe;
+  final Map<NutritionProduct, double> initialIngredients;
+  final Function(Map<NutritionProduct, double>) onLog;
+
+  const _RecipeLogDialog({
+    required this.recipe,
+    required this.initialIngredients,
+    required this.onLog,
+  });
+
+  @override
+  State<_RecipeLogDialog> createState() => _RecipeLogDialogState();
+}
+
+class _RecipeLogDialogState extends State<_RecipeLogDialog> {
+  late Map<NutritionProduct, double> _ingredients;
+  final Map<String, TextEditingController> _controllers = {};
+  double _scale = 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ingredients = Map.from(widget.initialIngredients);
+    _ingredients.forEach((p, a) {
+      _controllers[p.barcode] = TextEditingController(text: a.toStringAsFixed(0));
+    });
+  }
+
+  @override
+  void dispose() {
+    _controllers.values.forEach((c) => c.dispose());
+    super.dispose();
+  }
+
+  void _updateScale(double newScale) {
+    setState(() {
+      _scale = newScale;
+      _ingredients.forEach((key, _) {
+         final original = widget.initialIngredients[key]!;
+         final scaled = original * _scale;
+         _ingredients[key] = scaled;
+         _controllers[key.barcode]!.text = scaled.toStringAsFixed(0);
+      });
+    });
+  }
+
+  void _updateIngredientAmount(NutritionProduct p, String val) {
+    final amt = double.tryParse(val);
+    if (amt != null) {
+      _ingredients[p] = amt;
+      setState(() {});
+    }
+  }
+
+  double get _totalCals {
+    double sum = 0;
+    _ingredients.forEach((p, amount) {
+       sum += p.calories * amount / 100.0;
+    });
+    return sum;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Log ${widget.recipe.name}'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const Text('Scale: '),
+                Expanded(
+                  child: Slider(
+                    value: _scale,
+                    min: 0.1,
+                    max: 3.0,
+                    divisions: 29,
+                    label: _scale.toStringAsFixed(1),
+                    onChanged: _updateScale,
+                  ),
+                ),
+                Text('${_scale.toStringAsFixed(1)}x'),
+              ],
+            ),
+            const Divider(),
+            Expanded(
+              child: ListView(
+                shrinkWrap: true,
+                children: _ingredients.entries.map((e) {
+                  final p = e.key;
+                  final ctrl = _controllers[p.barcode]!;
+                  return ListTile(
+                    dense: true,
+                    title: Text(p.name),
+                    trailing: SizedBox(
+                      width: 80,
+                      child: TextField(
+                        controller: ctrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(suffixText: 'g'),
+                        onChanged: (val) => _updateIngredientAmount(p, val),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const Divider(),
+            Text('Total Calories: ${_totalCals.toStringAsFixed(0)}'),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        ElevatedButton(
+          onPressed: () {
+            widget.onLog(_ingredients);
+            Navigator.pop(context);
+          },
+          child: const Text('Log Meal'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ManualMacroDialog extends ConsumerStatefulWidget {
+  const _ManualMacroDialog();
+
+  @override
+  ConsumerState<_ManualMacroDialog> createState() => _ManualMacroDialogState();
+}
+
+class _ManualMacroDialogState extends ConsumerState<_ManualMacroDialog> {
+  final _pCtrl = TextEditingController();
+  final _cCtrl = TextEditingController();
+  final _fCtrl = TextEditingController();
+
+  double get _cals {
+    final p = double.tryParse(_pCtrl.text) ?? 0;
+    final c = double.tryParse(_cCtrl.text) ?? 0;
+    final f = double.tryParse(_fCtrl.text) ?? 0;
+    return (p * 4) + (c * 4) + (f * 9);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Manual Macro Log'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _pCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Protein (g)', suffixText: '4 cal/g'),
+            onChanged: (_) => setState((){}),
+          ),
+          TextField(
+            controller: _cCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Carbs (g)', suffixText: '4 cal/g'),
+            onChanged: (_) => setState((){}),
+          ),
+          TextField(
+            controller: _fCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Fat (g)', suffixText: '9 cal/g'),
+            onChanged: (_) => setState((){}),
+          ),
+          const SizedBox(height: 16),
+          Text('Total Estimated Calories: ${_cals.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        ElevatedButton(
+          onPressed: () async {
+            final p = double.tryParse(_pCtrl.text) ?? 0;
+            final c = double.tryParse(_cCtrl.text) ?? 0;
+            final f = double.tryParse(_fCtrl.text) ?? 0;
+            
+            if (p == 0 && c == 0 && f == 0) return;
+
+            final product = NutritionProduct(
+              barcode: 'MANUAL_${DateTime.now().millisecondsSinceEpoch}',
+              name: 'Manual Log',
+              brand: 'Custom',
+              calories: (p * 4) + (c * 4) + (f * 9),
+              proteins: p,
+              carbs: c,
+              fats: f,
+              fiber: 0,
+              sodium: 0,
+              sugars: 0,
+              servingSize: 1, // Treat "1" as "1 serving"
+              unit: 'serving',
+            );
+
+            final repo = ref.read(nutritionRepositoryProvider);
+            // Save product first (required for referential integrity)
+            await repo.saveProduct(product);
+            // Log it
+            await repo.logProduct(DateTime.now(), product, 1, 0); // MealType 0 default
+            
+            if (mounted) {
+              Navigator.pop(context); // Close Dialog
+              Navigator.pop(context); // Close Screen
+            }
+          },
+          child: const Text('Log'),
+        ),
+      ],
     );
   }
 }

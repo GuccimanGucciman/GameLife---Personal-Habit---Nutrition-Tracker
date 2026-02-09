@@ -479,7 +479,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                          tFats += product.fats * ratio;
                          tFiber += fiber;
                        } else if (recipe != null) {
-                           final weight = recipe.finalCookedWeight ?? recipe.totalRawWeight;
+                           final weight = recipe.totalRawWeight;
                            if (weight > 0) {
                               final ratio = amount / weight;
                               tCals += recipe.totalCalories * ratio;

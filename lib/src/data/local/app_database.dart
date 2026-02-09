@@ -69,7 +69,6 @@ class NutritionRecipes extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   RealColumn get totalRawWeight => real()(); // Sum of ingredients
-  RealColumn get finalCookedWeight => real().nullable()(); // For density calc
   DateTimeColumn get createdAt => dateTime()();
 }
 
@@ -110,7 +109,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connection(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
   
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -142,6 +141,10 @@ class AppDatabase extends _$AppDatabase {
          await m.issueCustomQuery(
            'ALTER TABLE nutrition_products ADD COLUMN sugars REAL NOT NULL DEFAULT 0.0'
          );
+       }
+       if (from < 8) {
+          // Cooked weight removed from NutritionRecipes.
+          // SQLite doesn't support DROP COLUMN easily, so we just ignore it.
        }
     },
   );

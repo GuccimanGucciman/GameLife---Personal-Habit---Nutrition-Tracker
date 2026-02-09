@@ -23,7 +23,6 @@ mixin _$NutritionRecipe {
   int get id => throw _privateConstructorUsedError;
   String get name => throw _privateConstructorUsedError;
   double get totalRawWeight => throw _privateConstructorUsedError;
-  double? get finalCookedWeight => throw _privateConstructorUsedError;
   double get totalCalories =>
       throw _privateConstructorUsedError; // Computed when fetching
   double get totalProtein => throw _privateConstructorUsedError;
@@ -50,7 +49,6 @@ abstract class $NutritionRecipeCopyWith<$Res> {
       {int id,
       String name,
       double totalRawWeight,
-      double? finalCookedWeight,
       double totalCalories,
       double totalProtein,
       double totalCarbs,
@@ -75,7 +73,6 @@ class _$NutritionRecipeCopyWithImpl<$Res, $Val extends NutritionRecipe>
     Object? id = null,
     Object? name = null,
     Object? totalRawWeight = null,
-    Object? finalCookedWeight = freezed,
     Object? totalCalories = null,
     Object? totalProtein = null,
     Object? totalCarbs = null,
@@ -94,10 +91,6 @@ class _$NutritionRecipeCopyWithImpl<$Res, $Val extends NutritionRecipe>
           ? _value.totalRawWeight
           : totalRawWeight // ignore: cast_nullable_to_non_nullable
               as double,
-      finalCookedWeight: freezed == finalCookedWeight
-          ? _value.finalCookedWeight
-          : finalCookedWeight // ignore: cast_nullable_to_non_nullable
-              as double?,
       totalCalories: null == totalCalories
           ? _value.totalCalories
           : totalCalories // ignore: cast_nullable_to_non_nullable
@@ -130,7 +123,6 @@ abstract class _$$NutritionRecipeImplCopyWith<$Res>
       {int id,
       String name,
       double totalRawWeight,
-      double? finalCookedWeight,
       double totalCalories,
       double totalProtein,
       double totalCarbs,
@@ -153,7 +145,6 @@ class __$$NutritionRecipeImplCopyWithImpl<$Res>
     Object? id = null,
     Object? name = null,
     Object? totalRawWeight = null,
-    Object? finalCookedWeight = freezed,
     Object? totalCalories = null,
     Object? totalProtein = null,
     Object? totalCarbs = null,
@@ -172,10 +163,6 @@ class __$$NutritionRecipeImplCopyWithImpl<$Res>
           ? _value.totalRawWeight
           : totalRawWeight // ignore: cast_nullable_to_non_nullable
               as double,
-      finalCookedWeight: freezed == finalCookedWeight
-          ? _value.finalCookedWeight
-          : finalCookedWeight // ignore: cast_nullable_to_non_nullable
-              as double?,
       totalCalories: null == totalCalories
           ? _value.totalCalories
           : totalCalories // ignore: cast_nullable_to_non_nullable
@@ -203,7 +190,6 @@ class _$NutritionRecipeImpl implements _NutritionRecipe {
       {required this.id,
       required this.name,
       required this.totalRawWeight,
-      this.finalCookedWeight,
       required this.totalCalories,
       required this.totalProtein,
       required this.totalCarbs,
@@ -219,8 +205,6 @@ class _$NutritionRecipeImpl implements _NutritionRecipe {
   @override
   final double totalRawWeight;
   @override
-  final double? finalCookedWeight;
-  @override
   final double totalCalories;
 // Computed when fetching
   @override
@@ -232,7 +216,7 @@ class _$NutritionRecipeImpl implements _NutritionRecipe {
 
   @override
   String toString() {
-    return 'NutritionRecipe(id: $id, name: $name, totalRawWeight: $totalRawWeight, finalCookedWeight: $finalCookedWeight, totalCalories: $totalCalories, totalProtein: $totalProtein, totalCarbs: $totalCarbs, totalFat: $totalFat)';
+    return 'NutritionRecipe(id: $id, name: $name, totalRawWeight: $totalRawWeight, totalCalories: $totalCalories, totalProtein: $totalProtein, totalCarbs: $totalCarbs, totalFat: $totalFat)';
   }
 
   @override
@@ -244,8 +228,6 @@ class _$NutritionRecipeImpl implements _NutritionRecipe {
             (identical(other.name, name) || other.name == name) &&
             (identical(other.totalRawWeight, totalRawWeight) ||
                 other.totalRawWeight == totalRawWeight) &&
-            (identical(other.finalCookedWeight, finalCookedWeight) ||
-                other.finalCookedWeight == finalCookedWeight) &&
             (identical(other.totalCalories, totalCalories) ||
                 other.totalCalories == totalCalories) &&
             (identical(other.totalProtein, totalProtein) ||
@@ -259,7 +241,7 @@ class _$NutritionRecipeImpl implements _NutritionRecipe {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hash(runtimeType, id, name, totalRawWeight,
-      finalCookedWeight, totalCalories, totalProtein, totalCarbs, totalFat);
+      totalCalories, totalProtein, totalCarbs, totalFat);
 
   /// Create a copy of NutritionRecipe
   /// with the given fields replaced by the non-null parameter values.
@@ -283,7 +265,6 @@ abstract class _NutritionRecipe implements NutritionRecipe {
       {required final int id,
       required final String name,
       required final double totalRawWeight,
-      final double? finalCookedWeight,
       required final double totalCalories,
       required final double totalProtein,
       required final double totalCarbs,
@@ -298,8 +279,6 @@ abstract class _NutritionRecipe implements NutritionRecipe {
   String get name;
   @override
   double get totalRawWeight;
-  @override
-  double? get finalCookedWeight;
   @override
   double get totalCalories; // Computed when fetching
   @override

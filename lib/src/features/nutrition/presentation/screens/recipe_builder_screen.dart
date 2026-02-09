@@ -19,7 +19,6 @@ class RecipeBuilderScreen extends ConsumerStatefulWidget {
 
 class _RecipeBuilderScreenState extends ConsumerState<RecipeBuilderScreen> {
   final _nameController = TextEditingController();
-  final _cookedWeightController = TextEditingController();
   final List<IngredientEntry> _ingredients = [];
 
   double get _totalRawWeight => _ingredients.fold(0, (sum, item) => sum + item.amount);
@@ -116,17 +115,6 @@ class _RecipeBuilderScreenState extends ConsumerState<RecipeBuilderScreen> {
                    ],
                  ),
                  const SizedBox(height: 16),
-                 TextField(
-                   controller: _cookedWeightController,
-                   keyboardType: TextInputType.number,
-                   decoration: const InputDecoration(
-                     labelText: 'Final Cooked Weight (Optional)',
-                     hintText: 'Leave empty if same as raw',
-                     border: OutlineInputBorder(),
-                     suffixText: 'g',
-                   ),
-                 ),
-                 const SizedBox(height: 16),
                  SizedBox(
                    width: double.infinity,
                    child: ElevatedButton(
@@ -155,10 +143,9 @@ class _RecipeBuilderScreenState extends ConsumerState<RecipeBuilderScreen> {
      }
      
      final map = { for (var e in _ingredients) e.product : e.amount };
-     final cooked = double.tryParse(_cookedWeightController.text);
      
      final repo = ref.read(nutritionRepositoryProvider);
-     await repo.saveRecipe(_nameController.text, map, cooked);
+     await repo.saveRecipe(_nameController.text, map);
      
      if (mounted) Navigator.pop(context);
   }

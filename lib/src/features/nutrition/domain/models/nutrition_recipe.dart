@@ -9,7 +9,6 @@ class NutritionRecipe with _$NutritionRecipe {
     required int id,
     required String name,
     required double totalRawWeight,
-    double? finalCookedWeight,
     required double totalCalories, // Computed when fetching
     required double totalProtein,
     required double totalCarbs,

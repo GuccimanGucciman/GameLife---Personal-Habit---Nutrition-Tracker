@@ -1978,12 +1978,6 @@ class $NutritionRecipesTable extends NutritionRecipes
   late final GeneratedColumn<double> totalRawWeight = GeneratedColumn<double>(
       'total_raw_weight', aliasedName, false,
       type: DriftSqlType.double, requiredDuringInsert: true);
-  static const VerificationMeta _finalCookedWeightMeta =
-      const VerificationMeta('finalCookedWeight');
-  @override
-  late final GeneratedColumn<double> finalCookedWeight =
-      GeneratedColumn<double>('final_cooked_weight', aliasedName, true,
-          type: DriftSqlType.double, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -1991,8 +1985,7 @@ class $NutritionRecipesTable extends NutritionRecipes
       'created_at', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, name, totalRawWeight, finalCookedWeight, createdAt];
+  List<GeneratedColumn> get $columns => [id, name, totalRawWeight, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2020,12 +2013,6 @@ class $NutritionRecipesTable extends NutritionRecipes
     } else if (isInserting) {
       context.missing(_totalRawWeightMeta);
     }
-    if (data.containsKey('final_cooked_weight')) {
-      context.handle(
-          _finalCookedWeightMeta,
-          finalCookedWeight.isAcceptableOrUnknown(
-              data['final_cooked_weight']!, _finalCookedWeightMeta));
-    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -2047,8 +2034,6 @@ class $NutritionRecipesTable extends NutritionRecipes
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       totalRawWeight: attachedDatabase.typeMapping.read(
           DriftSqlType.double, data['${effectivePrefix}total_raw_weight'])!,
-      finalCookedWeight: attachedDatabase.typeMapping.read(
-          DriftSqlType.double, data['${effectivePrefix}final_cooked_weight']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
@@ -2064,13 +2049,11 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
   final int id;
   final String name;
   final double totalRawWeight;
-  final double? finalCookedWeight;
   final DateTime createdAt;
   const NutritionRecipe(
       {required this.id,
       required this.name,
       required this.totalRawWeight,
-      this.finalCookedWeight,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2078,9 +2061,6 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
     map['total_raw_weight'] = Variable<double>(totalRawWeight);
-    if (!nullToAbsent || finalCookedWeight != null) {
-      map['final_cooked_weight'] = Variable<double>(finalCookedWeight);
-    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2090,9 +2070,6 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
       id: Value(id),
       name: Value(name),
       totalRawWeight: Value(totalRawWeight),
-      finalCookedWeight: finalCookedWeight == null && nullToAbsent
-          ? const Value.absent()
-          : Value(finalCookedWeight),
       createdAt: Value(createdAt),
     );
   }
@@ -2104,8 +2081,6 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       totalRawWeight: serializer.fromJson<double>(json['totalRawWeight']),
-      finalCookedWeight:
-          serializer.fromJson<double?>(json['finalCookedWeight']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2116,7 +2091,6 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'totalRawWeight': serializer.toJson<double>(totalRawWeight),
-      'finalCookedWeight': serializer.toJson<double?>(finalCookedWeight),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2125,15 +2099,11 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
           {int? id,
           String? name,
           double? totalRawWeight,
-          Value<double?> finalCookedWeight = const Value.absent(),
           DateTime? createdAt}) =>
       NutritionRecipe(
         id: id ?? this.id,
         name: name ?? this.name,
         totalRawWeight: totalRawWeight ?? this.totalRawWeight,
-        finalCookedWeight: finalCookedWeight.present
-            ? finalCookedWeight.value
-            : this.finalCookedWeight,
         createdAt: createdAt ?? this.createdAt,
       );
   NutritionRecipe copyWithCompanion(NutritionRecipesCompanion data) {
@@ -2143,9 +2113,6 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
       totalRawWeight: data.totalRawWeight.present
           ? data.totalRawWeight.value
           : this.totalRawWeight,
-      finalCookedWeight: data.finalCookedWeight.present
-          ? data.finalCookedWeight.value
-          : this.finalCookedWeight,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2156,15 +2123,13 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('totalRawWeight: $totalRawWeight, ')
-          ..write('finalCookedWeight: $finalCookedWeight, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, totalRawWeight, finalCookedWeight, createdAt);
+  int get hashCode => Object.hash(id, name, totalRawWeight, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2172,7 +2137,6 @@ class NutritionRecipe extends DataClass implements Insertable<NutritionRecipe> {
           other.id == this.id &&
           other.name == this.name &&
           other.totalRawWeight == this.totalRawWeight &&
-          other.finalCookedWeight == this.finalCookedWeight &&
           other.createdAt == this.createdAt);
 }
 
@@ -2180,20 +2144,17 @@ class NutritionRecipesCompanion extends UpdateCompanion<NutritionRecipe> {
   final Value<int> id;
   final Value<String> name;
   final Value<double> totalRawWeight;
-  final Value<double?> finalCookedWeight;
   final Value<DateTime> createdAt;
   const NutritionRecipesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.totalRawWeight = const Value.absent(),
-    this.finalCookedWeight = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   NutritionRecipesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     required double totalRawWeight,
-    this.finalCookedWeight = const Value.absent(),
     required DateTime createdAt,
   })  : name = Value(name),
         totalRawWeight = Value(totalRawWeight),
@@ -2202,14 +2163,12 @@ class NutritionRecipesCompanion extends UpdateCompanion<NutritionRecipe> {
     Expression<int>? id,
     Expression<String>? name,
     Expression<double>? totalRawWeight,
-    Expression<double>? finalCookedWeight,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (totalRawWeight != null) 'total_raw_weight': totalRawWeight,
-      if (finalCookedWeight != null) 'final_cooked_weight': finalCookedWeight,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2218,13 +2177,11 @@ class NutritionRecipesCompanion extends UpdateCompanion<NutritionRecipe> {
       {Value<int>? id,
       Value<String>? name,
       Value<double>? totalRawWeight,
-      Value<double?>? finalCookedWeight,
       Value<DateTime>? createdAt}) {
     return NutritionRecipesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       totalRawWeight: totalRawWeight ?? this.totalRawWeight,
-      finalCookedWeight: finalCookedWeight ?? this.finalCookedWeight,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2241,9 +2198,6 @@ class NutritionRecipesCompanion extends UpdateCompanion<NutritionRecipe> {
     if (totalRawWeight.present) {
       map['total_raw_weight'] = Variable<double>(totalRawWeight.value);
     }
-    if (finalCookedWeight.present) {
-      map['final_cooked_weight'] = Variable<double>(finalCookedWeight.value);
-    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2256,7 +2210,6 @@ class NutritionRecipesCompanion extends UpdateCompanion<NutritionRecipe> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('totalRawWeight: $totalRawWeight, ')
-          ..write('finalCookedWeight: $finalCookedWeight, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4508,7 +4461,6 @@ typedef $$NutritionRecipesTableCreateCompanionBuilder
   Value<int> id,
   required String name,
   required double totalRawWeight,
-  Value<double?> finalCookedWeight,
   required DateTime createdAt,
 });
 typedef $$NutritionRecipesTableUpdateCompanionBuilder
@@ -4516,7 +4468,6 @@ typedef $$NutritionRecipesTableUpdateCompanionBuilder
   Value<int> id,
   Value<String> name,
   Value<double> totalRawWeight,
-  Value<double?> finalCookedWeight,
   Value<DateTime> createdAt,
 });
 
@@ -4577,10 +4528,6 @@ class $$NutritionRecipesTableFilterComposer
 
   ColumnFilters<double> get totalRawWeight => $composableBuilder(
       column: $table.totalRawWeight,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<double> get finalCookedWeight => $composableBuilder(
-      column: $table.finalCookedWeight,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
@@ -4651,10 +4598,6 @@ class $$NutritionRecipesTableOrderingComposer
       column: $table.totalRawWeight,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get finalCookedWeight => $composableBuilder(
-      column: $table.finalCookedWeight,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 }
@@ -4676,9 +4619,6 @@ class $$NutritionRecipesTableAnnotationComposer
 
   GeneratedColumn<double> get totalRawWeight => $composableBuilder(
       column: $table.totalRawWeight, builder: (column) => column);
-
-  GeneratedColumn<double> get finalCookedWeight => $composableBuilder(
-      column: $table.finalCookedWeight, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4757,28 +4697,24 @@ class $$NutritionRecipesTableTableManager extends RootTableManager<
             Value<int> id = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<double> totalRawWeight = const Value.absent(),
-            Value<double?> finalCookedWeight = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
           }) =>
               NutritionRecipesCompanion(
             id: id,
             name: name,
             totalRawWeight: totalRawWeight,
-            finalCookedWeight: finalCookedWeight,
             createdAt: createdAt,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
             required String name,
             required double totalRawWeight,
-            Value<double?> finalCookedWeight = const Value.absent(),
             required DateTime createdAt,
           }) =>
               NutritionRecipesCompanion.insert(
             id: id,
             name: name,
             totalRawWeight: totalRawWeight,
-            finalCookedWeight: finalCookedWeight,
             createdAt: createdAt,
           ),
           withReferenceMapper: (p0) => p0
